@@ -4,7 +4,7 @@ Complete rendering engine - buffer, colors, drawing, and rendering.
 
 import numpy as np
 import re
-
+from .transformer import apply_transform, parse_transform
 
 # Named colors lookup
 COLORS = {
@@ -49,28 +49,44 @@ class RenderEngine:
         self._render(svg_root)
         return self
     
-    def _render(self, elem):
-        """Render element and children."""
+    def _render(self, elem, parent_transform=None):
+        """Render element and children with transforms."""
+        # Combine parent transform with element transform
+        transform = parent_transform if parent_transform is not None else np.eye(3)
+        
+        if hasattr(elem, 'transform') and elem.transform:
+            if isinstance(elem.transform, str):
+                # Parse string to matrix
+                elem_transform = parse_transform(elem.transform)
+            else:
+                elem_transform = elem.transform
+            transform = transform @ elem_transform
+            
         # Get colors with opacity
         fill = self._get_color(elem.fill, elem.opacity * getattr(elem, 'fill_opacity', 1))
         stroke = self._get_color(elem.stroke, elem.opacity * getattr(elem, 'stroke_opacity', 1))
         
-        # Render by type
+        # Render by type with transform
         tag = elem.tag
         if tag == 'rect':
-            self._rect(elem.x, elem.y, elem.width, elem.height, fill, stroke, elem.stroke_width)
+            self._rect(elem.x, elem.y, elem.width, elem.height, fill, stroke, elem.stroke_width, transform)
         elif tag == 'circle':
-            self._circle(elem.cx, elem.cy, elem.r, fill, stroke, elem.stroke_width)
+            cx, cy = apply_transform(elem.cx, elem.cy, transform)
+            # Note: For proper scaling, radius should also be transformed
+            self._circle(cx, cy, elem.r, fill, stroke, elem.stroke_width)
         elif tag == 'ellipse':
-            self._circle(elem.cx, elem.cy, (elem.rx + elem.ry)/2, fill, stroke, elem.stroke_width)
+            cx, cy = apply_transform(elem.cx, elem.cy, transform)
+            self._circle(cx, cy, (elem.rx + elem.ry)/2, fill, stroke, elem.stroke_width)
         elif tag == 'line':
             if stroke:
-                self._line(elem.x1, elem.y1, elem.x2, elem.y2, stroke)
+                x1, y1 = apply_transform(elem.x1, elem.y1, transform)
+                x2, y2 = apply_transform(elem.x2, elem.y2, transform)
+                self._line(x1, y1, x2, y2, stroke)
         
-        # Recurse
+        # Recurse with accumulated transform
         for child in elem.children:
-            self._render(child)
-    
+            self._render(child, transform)
+        
     def _get_color(self, color_str, opacity=1.0):
         """Parse color and apply opacity."""
         if not color_str or color_str == 'none':
@@ -80,8 +96,23 @@ class RenderEngine:
             c = c[:3] + (int(c[3] * opacity),)
         return c
     
-    def _rect(self, x, y, w, h, fill, stroke, sw):
+    def _rect(self, x, y, w, h, fill, stroke, sw, transform=None):
         """Draw rectangle."""
+
+        if transform is not None and not np.array_equal(transform, np.eye(3)):
+            # Transform is applied - draw as polygon
+            corners = [
+                apply_transform(x, y, transform),
+                apply_transform(x+w, y, transform),
+                apply_transform(x+w, y+h, transform),
+                apply_transform(x, y+h, transform),
+            ]
+            # For now, use bounding box (proper polygon rendering in Phase 4)
+            xs = [p[0] for p in corners]
+            ys = [p[1] for p in corners]
+            x, y = min(xs), min(ys)
+            w, h = max(xs) - x, max(ys) - y
+
         x, y, w, h = int(x), int(y), int(w), int(h)
         
         if fill:

@@ -89,6 +89,9 @@ class SVGParser:
         elem.fill_opacity = parse_number(attrs.get('fill-opacity', '1'))
         elem.stroke_opacity = parse_number(attrs.get('stroke-opacity', '1'))
         
+        if 'transform' in attrs:
+            elem.transform = attrs['transform'] 
+            
         # Parse children
         for child_xml in xml_elem:
             child = self._parse(child_xml)

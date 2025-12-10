@@ -241,7 +241,7 @@ class RenderEngine:
                 if stroke and inner_dist >= 1.0 and outer_dist <= 1.0:
                     self.buf[y, x] = stroke
                 # Fill region
-                elif fill and inner_dist < 1.0:
+                elif fill and inner_dist <= 1.0:
                     self.buf[y, x] = fill
                 # No stroke case
                 elif fill and not stroke and outer_dist <= 1.0:

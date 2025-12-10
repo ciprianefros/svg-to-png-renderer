@@ -10,7 +10,7 @@ from .dom_tree import SVGElement
 from .units import UnitConverter, parse_number, parse_number_list
 
 
-# Define which attributes to parse for each element type
+# Defining what attributes each shape might have
 SHAPE_ATTRS = {
     'svg': ['width', 'height'],
     'rect': ['x', 'y', 'width', 'height', 'rx', 'ry'],

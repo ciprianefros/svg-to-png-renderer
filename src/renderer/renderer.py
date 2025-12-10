@@ -1,0 +1,153 @@
+"""
+Complete rendering engine - buffer, colors, drawing, and rendering.
+"""
+
+import numpy as np
+import re
+
+
+# Named colors lookup
+COLORS = {
+    'black': (0,0,0,255), 'white': (255,255,255,255), 'red': (255,0,0,255),
+    'green': (0,128,0,255), 'blue': (0,0,255,255), 'yellow': (255,255,0,255),
+    'cyan': (0,255,255,255), 'magenta': (255,0,255,255), 'orange': (255,165,0,255),
+    'purple': (128,0,128,255), 'lime': (0,255,0,255), 'pink': (255,192,203,255),
+    'gray': (128,128,128,255), 'grey': (128,128,128,255),
+}
+
+
+def parse_color(s):
+    """Parse color string to (r,g,b,a)."""
+    if not s or s == 'none':
+        return None
+    s = s.strip().lower()
+    
+    if s.startswith('#'):
+        h = s[1:]
+        if len(h) == 3:
+            return tuple(int(c*2, 16) for c in h) + (255,)
+        if len(h) == 6:
+            return (int(h[0:2],16), int(h[2:4],16), int(h[4:6],16), 255)
+    
+    if s.startswith('rgb'):
+        nums = [int(float(n)) for n in re.findall(r'[\d.]+', s)]
+        return tuple(nums[:3]) + (nums[3] if len(nums) > 3 else 255,)
+    
+    return COLORS.get(s, (0,0,0,255))
+
+
+class RenderEngine:
+    """All-in-one rendering engine."""
+    
+    def __init__(self, width, height, bg='white'):
+        self.w = int(width)
+        self.h = int(height)
+        self.buf = np.full((self.h, self.w, 4), parse_color(bg), dtype=np.uint8)
+    
+    def render(self, svg_root):
+        """Render SVG element tree."""
+        self._render(svg_root)
+        return self
+    
+    def _render(self, elem):
+        """Render element and children."""
+        # Get colors with opacity
+        fill = self._get_color(elem.fill, elem.opacity * getattr(elem, 'fill_opacity', 1))
+        stroke = self._get_color(elem.stroke, elem.opacity * getattr(elem, 'stroke_opacity', 1))
+        
+        # Render by type
+        tag = elem.tag
+        if tag == 'rect':
+            self._rect(elem.x, elem.y, elem.width, elem.height, fill, stroke, elem.stroke_width)
+        elif tag == 'circle':
+            self._circle(elem.cx, elem.cy, elem.r, fill, stroke, elem.stroke_width)
+        elif tag == 'ellipse':
+            self._circle(elem.cx, elem.cy, (elem.rx + elem.ry)/2, fill, stroke, elem.stroke_width)
+        elif tag == 'line':
+            if stroke:
+                self._line(elem.x1, elem.y1, elem.x2, elem.y2, stroke)
+        
+        # Recurse
+        for child in elem.children:
+            self._render(child)
+    
+    def _get_color(self, color_str, opacity=1.0):
+        """Parse color and apply opacity."""
+        if not color_str or color_str == 'none':
+            return None
+        c = parse_color(color_str)
+        if c and opacity < 1:
+            c = c[:3] + (int(c[3] * opacity),)
+        return c
+    
+    def _rect(self, x, y, w, h, fill, stroke, sw):
+        """Draw rectangle."""
+        x, y, w, h = int(x), int(y), int(w), int(h)
+        
+        if fill:
+            x1, y1 = max(0, x), max(0, y)
+            x2, y2 = min(self.w, x+w), min(self.h, y+h)
+            if x2 > x1 and y2 > y1:
+                self.buf[y1:y2, x1:x2] = fill
+        
+        if stroke:
+            s = int(sw)
+            self.buf[max(0,y):min(self.h,y+s), max(0,x):min(self.w,x+w)] = stroke  # top
+            self.buf[max(0,y+h-s):min(self.h,y+h), max(0,x):min(self.w,x+w)] = stroke  # bottom
+            self.buf[max(0,y):min(self.h,y+h), max(0,x):min(self.w,x+s)] = stroke  # left
+            self.buf[max(0,y):min(self.h,y+h), max(0,x+w-s):min(self.w,x+w)] = stroke  # right
+    
+    def _circle(self, cx, cy, r, fill, stroke, sw):
+        """Draw circle with perfect stroke using distance check."""
+        cx, cy, r = int(cx), int(cy), int(r)
+        sw = int(sw) if stroke else 0
+        
+        # Calculate bounds
+        outer_r = r + sw / 2
+        inner_r = max(0, r - sw / 2)
+        
+        # Bounding box
+        y_min = max(0, int(cy - outer_r - 1))
+        y_max = min(self.h, int(cy + outer_r + 2))
+        x_min = max(0, int(cx - outer_r - 1))
+        x_max = min(self.w, int(cx + outer_r + 2))
+        
+        # Check each pixel in bounding box
+        for y in range(y_min, y_max):
+            for x in range(x_min, x_max):
+                # Distance from center
+                dist = ((x - cx)**2 + (y - cy)**2) ** 0.5
+                
+                # Stroke region
+                if stroke and inner_r <= dist <= outer_r:
+                    self.buf[y, x] = stroke
+                # Fill region
+                elif fill and dist <= inner_r:
+                    self.buf[y, x] = fill
+                # If no stroke, just check fill radius
+                elif fill and not stroke and dist <= r:
+                    self.buf[y, x] = fill
+
+    def _line(self, x0, y0, x1, y1, color):
+        """Draw line (Bresenham)."""
+        x0, y0, x1, y1 = int(x0), int(y0), int(x1), int(y1)
+        dx, dy = abs(x1-x0), abs(y1-y0)
+        sx, sy = (1 if x0<x1 else -1), (1 if y0<y1 else -1)
+        err = dx - dy
+        
+        while True:
+            if 0 <= x0 < self.w and 0 <= y0 < self.h:
+                self.buf[y0, x0] = color
+            if x0 == x1 and y0 == y1:
+                break
+            e2 = 2 * err
+            if e2 > -dy:
+                err -= dy
+                x0 += sx
+            if e2 < dx:
+                err += dx
+                y0 += sy
+    
+    def to_array(self):
+        """Get pixel array."""
+        return self.buf

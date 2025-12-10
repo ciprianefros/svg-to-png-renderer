@@ -72,11 +72,10 @@ class RenderEngine:
             self._rect(elem.x, elem.y, elem.width, elem.height, fill, stroke, elem.stroke_width, transform)
         elif tag == 'circle':
             cx, cy = apply_transform(elem.cx, elem.cy, transform)
-            # Note: For proper scaling, radius should also be transformed
             self._circle(cx, cy, elem.r, fill, stroke, elem.stroke_width)
         elif tag == 'ellipse':
             cx, cy = apply_transform(elem.cx, elem.cy, transform)
-            self._circle(cx, cy, (elem.rx + elem.ry)/2, fill, stroke, elem.stroke_width)
+            self._ellipse(cx, cy, elem.rx, elem.ry, fill, stroke, elem.stroke_width)
         elif tag == 'line':
             if stroke:
                 x1, y1 = apply_transform(elem.x1, elem.y1, transform)
@@ -158,7 +157,51 @@ class RenderEngine:
                 # If no stroke, just check fill radius
                 elif fill and not stroke and dist <= r:
                     self.buf[y, x] = fill
-
+                    
+    def _ellipse(self, cx, cy, rx, ry, fill, stroke, sw):
+        """Draw ellipse with proper x and y radii."""
+        cx, cy = int(cx), int(cy)
+        rx, ry = int(rx), int(ry)
+        sw = int(sw) if stroke else 0
+        
+        # Calculate bounds for stroke
+        outer_rx = rx + sw / 2
+        outer_ry = ry + sw / 2
+        inner_rx = max(0, rx - sw / 2)
+        inner_ry = max(0, ry - sw / 2)
+        
+        # Bounding box
+        y_min = max(0, int(cy - outer_ry - 1))
+        y_max = min(self.h, int(cy + outer_ry + 2))
+        x_min = max(0, int(cx - outer_rx - 1))
+        x_max = min(self.w, int(cx + outer_rx + 2))
+        
+        # Check each pixel using ellipse equation: (x/rx)² + (y/ry)² = 1
+        for y in range(y_min, y_max):
+            for x in range(x_min, x_max):
+                dx = x - cx
+                dy = y - cy
+                
+                # Ellipse distance metric
+                if outer_rx > 0 and outer_ry > 0:
+                    outer_dist = (dx * dx) / (outer_rx * outer_rx) + (dy * dy) / (outer_ry * outer_ry)
+                else:
+                    continue
+                
+                if inner_rx > 0 and inner_ry > 0:
+                    inner_dist = (dx * dx) / (inner_rx * inner_rx) + (dy * dy) / (inner_ry * inner_ry)
+                else:
+                    inner_dist = float('inf')
+                
+                # Stroke region
+                if stroke and inner_dist > 1.0 and outer_dist <= 1.0:
+                    self.buf[y, x] = stroke
+                # Fill region
+                elif fill and inner_dist <= 1.0:
+                    self.buf[y, x] = fill
+                # No stroke case
+                elif fill and not stroke and outer_dist <= 1.0:
+                    self.buf[y, x] = fill
     def _line(self, x0, y0, x1, y1, color):
         """Draw line (Bresenham)."""
         x0, y0, x1, y1 = int(x0), int(y0), int(x1), int(y1)

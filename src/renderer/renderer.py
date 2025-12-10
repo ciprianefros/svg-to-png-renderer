@@ -69,7 +69,9 @@ class RenderEngine:
         # Render by type with transform
         tag = elem.tag
         if tag == 'rect':
-            self._rect(elem.x, elem.y, elem.width, elem.height, fill, stroke, elem.stroke_width, transform)
+            rx = getattr(elem, 'rx', 0)
+            ry = getattr(elem, 'ry', 0)
+            self._rect(elem.x, elem.y, elem.width, elem.height, fill, stroke, elem.stroke_width, transform, rx, ry)
         elif tag == 'circle':
             cx, cy = apply_transform(elem.cx, elem.cy, transform)
             self._circle(cx, cy, elem.r, fill, stroke, elem.stroke_width)
@@ -95,11 +97,11 @@ class RenderEngine:
             c = c[:3] + (int(c[3] * opacity),)
         return c
     
-    def _rect(self, x, y, w, h, fill, stroke, sw, transform=None):
+    def _rect(self, x, y, w, h, fill, stroke, sw, transform=None, rx=0, ry=0):
         """Draw rectangle."""
 
         if transform is not None and not np.array_equal(transform, np.eye(3)):
-            # Transform is applied - draw as polygon
+            # Transform is applied
             corners = [
                 apply_transform(x, y, transform),
                 apply_transform(x+w, y, transform),
@@ -111,22 +113,43 @@ class RenderEngine:
             ys = [p[1] for p in corners]
             x, y = min(xs), min(ys)
             w, h = max(xs) - x, max(ys) - y
+            rx, ry = 0, 0
 
         x, y, w, h = int(x), int(y), int(w), int(h)
-        
+        rx, ry = int(rx), int(ry)
+
+        if rx == 0 and ry == 0:
+            if fill:
+                x1, y1 = max(0, x), max(0, y)
+                x2, y2 = min(self.w, x+w), min(self.h, y+h)
+                if x2 > x1 and y2 > y1:
+                    self.buf[y1:y2, x1:x2] = fill
+            
+            if stroke:
+                s = int(sw)
+                self.buf[max(0,y):min(self.h,y+s), max(0,x):min(self.w,x+w)] = stroke
+                self.buf[max(0,y+h-s):min(self.h,y+h), max(0,x):min(self.w,x+w)] = stroke
+                self.buf[max(0,y):min(self.h,y+h), max(0,x):min(self.w,x+s)] = stroke
+                self.buf[max(0,y):min(self.h,y+h), max(0,x+w-s):min(self.w,x+w)] = stroke
+            return
+
+        # Rounded corners
+        rx = min(rx, w // 2)
+        ry = min(ry, h // 2)
+
         if fill:
-            x1, y1 = max(0, x), max(0, y)
-            x2, y2 = min(self.w, x+w), min(self.h, y+h)
-            if x2 > x1 and y2 > y1:
-                self.buf[y1:y2, x1:x2] = fill
-        
-        if stroke:
-            s = int(sw)
-            self.buf[max(0,y):min(self.h,y+s), max(0,x):min(self.w,x+w)] = stroke  # top
-            self.buf[max(0,y+h-s):min(self.h,y+h), max(0,x):min(self.w,x+w)] = stroke  # bottom
-            self.buf[max(0,y):min(self.h,y+h), max(0,x):min(self.w,x+s)] = stroke  # left
-            self.buf[max(0,y):min(self.h,y+h), max(0,x+w-s):min(self.w,x+w)] = stroke  # right
-    
+            # Center rectangle
+            self.buf[max(0,y+ry):min(self.h,y+h-ry), max(0,x):min(self.w,x+w)] = fill
+            # Top and bottom strips
+            self.buf[max(0,y):min(self.h,y+ry), max(0,x+rx):min(self.w,x+w-rx)] = fill
+            self.buf[max(0,y+h-ry):min(self.h,y+h), max(0,x+rx):min(self.w,x+w-rx)] = fill
+            
+            # Four rounded corners
+            self._quarter_circle(x+rx, y+ry, rx, ry, fill, 'tl')
+            self._quarter_circle(x+w-rx, y+ry, rx, ry, fill, 'tr')
+            self._quarter_circle(x+rx, y+h-ry, rx, ry, fill, 'bl')
+            self._quarter_circle(x+w-rx, y+h-ry, rx, ry, fill, 'br')    
+
     def _circle(self, cx, cy, r, fill, stroke, sw):
         """Draw circle with perfect stroke using distance check."""
         cx, cy, r = int(cx), int(cy), int(r)
@@ -157,7 +180,28 @@ class RenderEngine:
                 # If no stroke, just check fill radius
                 elif fill and not stroke and dist <= r:
                     self.buf[y, x] = fill
-                    
+
+    def _quarter_circle(self, cx, cy, rx, ry, color, corner):
+        """Draw a quarter circle for rounded corners."""
+        for dy in range(-ry, ry + 1):
+            for dx in range(-rx, rx + 1):
+                # Check which quadrant
+                if corner == 'tl' and (dx > 0 or dy > 0):
+                    continue
+                elif corner == 'tr' and (dx < 0 or dy > 0):
+                    continue
+                elif corner == 'bl' and (dx > 0 or dy < 0):
+                    continue
+                elif corner == 'br' and (dx < 0 or dy < 0):
+                    continue
+                
+                # Ellipse equation
+                dist = (dx * dx) / (rx * rx) + (dy * dy) / (ry * ry) if rx > 0 and ry > 0 else 0
+                if dist <= 1.0:
+                    px, py = int(cx + dx), int(cy + dy)
+                    if 0 <= px < self.w and 0 <= py < self.h:
+                        self.buf[py, px] = color
+
     def _ellipse(self, cx, cy, rx, ry, fill, stroke, sw):
         """Draw ellipse with proper x and y radii."""
         cx, cy = int(cx), int(cy)
@@ -194,14 +238,15 @@ class RenderEngine:
                     inner_dist = float('inf')
                 
                 # Stroke region
-                if stroke and inner_dist > 1.0 and outer_dist <= 1.0:
+                if stroke and inner_dist >= 1.0 and outer_dist <= 1.0:
                     self.buf[y, x] = stroke
                 # Fill region
-                elif fill and inner_dist <= 1.0:
+                elif fill and inner_dist < 1.0:
                     self.buf[y, x] = fill
                 # No stroke case
                 elif fill and not stroke and outer_dist <= 1.0:
                     self.buf[y, x] = fill
+
     def _line(self, x0, y0, x1, y1, color):
         """Draw line (Bresenham)."""
         x0, y0, x1, y1 = int(x0), int(y0), int(x1), int(y1)

@@ -113,8 +113,8 @@ class ShapeRenderer:
         """Draw stroked quarter ellipse."""
         inner_rx, inner_ry = max(0, rx - width), max(0, ry - width)
         
-        for dy in range(-rx, rx + 1):
-            for dx in range(-ry, ry + 1):
+        for dy in range(-ry, ry + 1):
+            for dx in range(-rx, rx + 1):
                 if not self._in_quadrant(dx, dy, corner):
                     continue
                 

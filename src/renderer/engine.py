@@ -82,6 +82,8 @@ class RenderEngine:
                 points = [(apply_transform(x, y, transform)) for x, y in elem.points]
                 points.append(points[0])  
                 join = getattr(elem, 'stroke_linejoin', 'miter')
+                if fill:
+                    self.lines._fill_polygon(points, fill)
                 if stroke:
                     self.lines.draw_polyline(points, stroke, elem.stroke_width, join, 'butt')
         

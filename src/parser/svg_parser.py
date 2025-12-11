@@ -89,6 +89,13 @@ class SVGParser:
         elem.fill_opacity = parse_number(attrs.get('fill-opacity', '1'))
         elem.stroke_opacity = parse_number(attrs.get('stroke-opacity', '1'))
         
+        # Parsing stroke styles
+        elem.stroke_linecap = attrs.get('stroke-linecap', 'butt')
+        elem.stroke_linejoin = attrs.get('stroke-linejoin', 'miter')
+        elem.stroke_dasharray = attrs.get('stroke-dasharray')
+        elem.stroke_dashoffset = self.conv.parse_length(attrs.get('stroke-dashoffset', '0'))
+        elem.stroke_miterlimit = parse_number(attrs.get('stroke-miterlimit', '4'))
+        
         if 'transform' in attrs:
             elem.transform = attrs['transform'] 
             

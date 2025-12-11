@@ -1,3 +1,5 @@
+import re
+
 # Named colors lookup - comprehensive SVG color palette
 COLORS = {
     # Basic colors
@@ -43,3 +45,26 @@ COLORS = {
     'chocolate': (210, 105, 30, 255), 'peru': (205, 133, 63, 255),
     'sandybrown': (244, 164, 96, 255),
 }
+
+def parse_color(s):
+    """Parse color string to (r,g,b,a)."""
+    if not s or s == 'none':
+        return None
+    s = s.strip().lower()
+    
+    if s.startswith('#'):
+        h = s[1:]
+        if len(h) == 3:
+            return tuple(int(c*2, 16) for c in h) + (255,)
+        if len(h) == 6:
+            return (int(h[0:2],16), int(h[2:4],16), int(h[4:6],16), 255)
+    
+    if s.startswith('rgb'):
+        nums = [int(float(n)) for n in re.findall(r'[\d.]+', s)]
+        return tuple(nums[:3]) + (nums[3] if len(nums) > 3 else 255,)
+    
+    if s in COLORS:
+        return COLORS[s]
+    # if color is not found, we make the color black by default
+    print(f"Warning: Unknown color '{s}', defaulting to black")
+    return (0, 0, 0, 255)

@@ -1,0 +1,124 @@
+"""
+Main rendering engine - orchestrates shape and line rendering.
+"""
+
+import numpy as np
+from .shapes import ShapeRenderer
+from .lines import LineRenderer
+from .transformer import apply_transform, parse_transform
+from .colors import parse_color
+
+
+class RenderEngine:
+    """Main SVG rendering engine."""
+    
+    def __init__(self, width, height, bg='white'):
+        self.w = int(width)
+        self.h = int(height)
+        self.buf = np.full((self.h, self.w, 4), parse_color(bg), dtype=np.uint8)
+        
+        # Initialize renderers
+        self.shapes = ShapeRenderer(self.buf)
+        self.lines = LineRenderer(self.buf)
+    
+    def render(self, svg_root):
+        """Render SVG element tree."""
+        self._render_element(svg_root)
+        return self
+    
+    def _render_element(self, elem, parent_transform=None):
+        """Render element and children."""
+        transform = parent_transform if parent_transform is not None else np.eye(3)
+        
+        if hasattr(elem, 'transform') and elem.transform:
+            if isinstance(elem.transform, str):
+                elem_transform = parse_transform(elem.transform)
+            else:
+                elem_transform = elem.transform
+            transform = transform @ elem_transform
+        
+        # Get colors with opacity
+        fill = self._get_color(elem.fill, elem.opacity * getattr(elem, 'fill_opacity', 1))
+        stroke = self._get_color(elem.stroke, elem.opacity * getattr(elem, 'stroke_opacity', 1))
+        
+        # Dispatch to appropriate renderer
+        tag = elem.tag
+        if tag == 'rect':
+            rx = getattr(elem, 'rx', 0)
+            ry = getattr(elem, 'ry', 0)
+            self.shapes.draw_rect(elem.x, elem.y, elem.width, elem.height, 
+                                 fill, stroke, elem.stroke_width, rx, ry)
+        elif tag == 'circle':
+            cx, cy = apply_transform(elem.cx, elem.cy, transform)
+            self.shapes.draw_circle(cx, cy, elem.r, fill, stroke, elem.stroke_width)
+        elif tag == 'ellipse':
+            cx, cy = apply_transform(elem.cx, elem.cy, transform)
+            self.shapes.draw_ellipse(cx, cy, elem.rx, elem.ry, fill, stroke, elem.stroke_width)
+        elif tag == 'line':
+            if stroke:
+                x1, y1 = apply_transform(elem.x1, elem.y1, transform)
+                x2, y2 = apply_transform(elem.x2, elem.y2, transform)
+                s = self._get_stroke_attrs(elem)
+                
+                if s['dasharray']:
+                    self.lines.draw_dashed_line(x1, y1, x2, y2, stroke, elem.stroke_width,
+                                               s['dasharray'], s['dashoffset'], s['cap'])
+                else:
+                    self.lines.draw_line(x1, y1, x2, y2, stroke, elem.stroke_width, s['cap'])
+
+        elif tag == 'polyline':
+            if stroke:
+                points = [(apply_transform(x, y, transform)) for x, y in elem.points]
+                s = self._get_stroke_attrs(elem)
+                
+                if s['dasharray']:
+                    self.lines.draw_dashed_polyline(points, stroke, elem.stroke_width,
+                                                   s['dasharray'], s['dashoffset'], s['join'], s['cap'])
+                else:
+                    self.lines.draw_polyline(points, stroke, elem.stroke_width, s['join'], s['cap'])
+        elif tag == 'polygon':
+            # Polygon is closed polyline
+            if stroke or fill:
+                points = [(apply_transform(x, y, transform)) for x, y in elem.points]
+                points.append(points[0])  
+                join = getattr(elem, 'stroke_linejoin', 'miter')
+                if stroke:
+                    self.lines.draw_polyline(points, stroke, elem.stroke_width, join, 'butt')
+        
+        # Render all children elements
+        for child in elem.children:
+            self._render_element(child, transform)
+    
+    def _get_color(self, color_str, opacity=1.0):
+        """Parse color and apply opacity."""
+        if not color_str or color_str == 'none':
+            return None
+        c = parse_color(color_str)
+        if c and opacity < 1:
+            c = c[:3] + (int(c[3] * opacity),)
+        return c
+    
+    def _parse_dasharray(self, dasharray_str):
+        """Parse stroke-dasharray string to list of numbers."""
+        if not dasharray_str or dasharray_str == 'none':
+            return None
+        
+        # Parse comma or space separated numbers
+        import re
+        nums = re.findall(r'[\d.]+', dasharray_str)
+        if nums:
+            return [float(n) for n in nums]
+        return None
+    
+    def to_array(self):
+        """Get pixel array."""
+        return self.buf
+
+    def _get_stroke_attrs(self, elem):
+        """Extract all stroke-related attributes."""
+        return {
+            'cap': getattr(elem, 'stroke_linecap', 'butt'),
+            'join': getattr(elem, 'stroke_linejoin', 'miter'),
+            'dasharray': self._parse_dasharray(getattr(elem, 'stroke_dasharray', None)),
+            'dashoffset': getattr(elem, 'stroke_dashoffset', 0),
+        }

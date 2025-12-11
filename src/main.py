@@ -26,7 +26,7 @@ svg = """
     
     <!-- Rounded rectangles (if implemented) -->
     <rect x="350" y="20" width="100" height="70" rx="15" ry="15" fill="brown" stroke="black" stroke-width="2"/>
-    <rect x="350" y="110" width="100" height="70" rx="30" ry="10" fill="teal" stroke="white" stroke-width="3"/>
+    <rect x="350" y="110" width="100" height="70" rx="30" ry="10" fill="teal" stroke="blue" stroke-width="3"/>
     
     <!-- Complex: overlapping with opacity -->
     <circle cx="430" cy="280" r="40" fill="red" opacity="0.6"/>

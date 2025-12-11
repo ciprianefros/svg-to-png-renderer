@@ -5,16 +5,7 @@ Complete rendering engine - buffer, colors, drawing, and rendering.
 import numpy as np
 import re
 from .transformer import apply_transform, parse_transform
-
-# Named colors lookup
-COLORS = {
-    'black': (0,0,0,255), 'white': (255,255,255,255), 'red': (255,0,0,255),
-    'green': (0,128,0,255), 'blue': (0,0,255,255), 'yellow': (255,255,0,255),
-    'cyan': (0,255,255,255), 'magenta': (255,0,255,255), 'orange': (255,165,0,255),
-    'purple': (128,0,128,255), 'lime': (0,255,0,255), 'pink': (255,192,203,255),
-    'gray': (128,128,128,255), 'grey': (128,128,128,255),
-}
-
+from .colors import COLORS
 
 def parse_color(s):
     """Parse color string to (r,g,b,a)."""
@@ -33,7 +24,11 @@ def parse_color(s):
         nums = [int(float(n)) for n in re.findall(r'[\d.]+', s)]
         return tuple(nums[:3]) + (nums[3] if len(nums) > 3 else 255,)
     
-    return COLORS.get(s, (0,0,0,255))
+    if s in COLORS:
+        return COLORS[s]
+    # if color is not found, we make the color black by default
+    print(f"Warning: Unknown color '{s}', defaulting to black")
+    return (0, 0, 0, 255)
 
 
 class RenderEngine:
@@ -148,8 +143,25 @@ class RenderEngine:
             self._quarter_circle(x+rx, y+ry, rx, ry, fill, 'tl')
             self._quarter_circle(x+w-rx, y+ry, rx, ry, fill, 'tr')
             self._quarter_circle(x+rx, y+h-ry, rx, ry, fill, 'bl')
-            self._quarter_circle(x+w-rx, y+h-ry, rx, ry, fill, 'br')    
+            self._quarter_circle(x+w-rx, y+h-ry, rx, ry, fill, 'br')   
 
+        if stroke:
+            s = int(sw)
+            # Top edge
+            self.buf[max(0,y):min(self.h,y+s), max(0,x+rx):min(self.w,x+w-rx)] = stroke
+            # Bottom edge
+            self.buf[max(0,y+h-s):min(self.h,y+h), max(0,x+rx):min(self.w,x+w-rx)] = stroke
+            # Left edge
+            self.buf[max(0,y+ry):min(self.h,y+h-ry), max(0,x):min(self.w,x+s)] = stroke
+            # Right edge
+            self.buf[max(0,y+ry):min(self.h,y+h-ry), max(0,x+w-s):min(self.w,x+w)] = stroke
+            
+            # Draw stroked corners
+            self._quarter_circle_stroke(x+rx, y+ry, rx, ry, stroke, s, 'tl')
+            self._quarter_circle_stroke(x+w-rx, y+ry, rx, ry, stroke, s, 'tr')
+            self._quarter_circle_stroke(x+rx, y+h-ry, rx, ry, stroke, s, 'bl')
+            self._quarter_circle_stroke(x+w-rx, y+h-ry, rx, ry, stroke, s, 'br')
+    
     def _circle(self, cx, cy, r, fill, stroke, sw):
         """Draw circle with perfect stroke using distance check."""
         cx, cy, r = int(cx), int(cy), int(r)
@@ -198,6 +210,43 @@ class RenderEngine:
                 # Ellipse equation
                 dist = (dx * dx) / (rx * rx) + (dy * dy) / (ry * ry) if rx > 0 and ry > 0 else 0
                 if dist <= 1.0:
+                    px, py = int(cx + dx), int(cy + dy)
+                    if 0 <= px < self.w and 0 <= py < self.h:
+                        self.buf[py, px] = color
+
+    def _quarter_circle_stroke(self, cx, cy, rx, ry, color, stroke_width, corner):
+        """Draw a stroked quarter circle for rounded corner borders."""
+        # Draw stroke as the area between outer and inner ellipse
+        outer_rx = rx
+        outer_ry = ry
+        inner_rx = max(0, rx - stroke_width)
+        inner_ry = max(0, ry - stroke_width)
+        
+        for dy in range(-outer_ry, outer_ry + 1):
+            for dx in range(-outer_rx, outer_rx + 1):
+                # Check which quadrant this stroke belongs to
+                if corner == 'tl' and (dx > 0 or dy > 0):
+                    continue
+                elif corner == 'tr' and (dx < 0 or dy > 0):
+                    continue
+                elif corner == 'bl' and (dx > 0 or dy < 0):
+                    continue
+                elif corner == 'br' and (dx < 0 or dy < 0):
+                    continue
+                
+                # Check if pixel is in stroke region
+                if outer_rx > 0 and outer_ry > 0:
+                    outer_dist = (dx * dx) / (outer_rx * outer_rx) + (dy * dy) / (outer_ry * outer_ry)
+                else:
+                    continue
+                    
+                if inner_rx > 0 and inner_ry > 0:
+                    inner_dist = (dx * dx) / (inner_rx * inner_rx) + (dy * dy) / (inner_ry * inner_ry)
+                else:
+                    inner_dist = float('inf')
+                
+                # Draw if in stroke region
+                if inner_dist >= 1.0 and outer_dist <= 1.0:
                     px, py = int(cx + dx), int(cy + dy)
                     if 0 <= px < self.w and 0 <= py < self.h:
                         self.buf[py, px] = color

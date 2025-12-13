@@ -7,6 +7,7 @@ from .shapes import ShapeRenderer
 from .lines import LineRenderer
 from .transformer import apply_transform, parse_transform
 from .colors import parse_color
+from .paths import path_to_points, is_closed_path
 
 
 class RenderEngine:
@@ -87,9 +88,58 @@ class RenderEngine:
                 if stroke:
                     self.lines.draw_polyline(points, stroke, elem.stroke_width, join, 'butt')
         
+        elif tag == 'path':
+            # Phase 5: Path rendering with curves and arcs
+            self._render_path(elem, transform, fill, stroke)
+        
         # Render all children elements
         for child in elem.children:
             self._render_element(child, transform)
+    
+    def _render_path(self, elem, transform, fill, stroke):
+        """
+        Render SVG path element.
+        
+        Converts path commands to points, applies transforms,
+        then fills and/or strokes each subpath.
+        """
+        # Get parsed path commands
+        commands = getattr(elem, 'path_commands', None)
+        if not commands:
+            return
+        
+        # Convert to point lists (one list per subpath)
+        subpaths = path_to_points(commands)
+        if not subpaths:
+            return
+        
+        # Get stroke attributes
+        s = self._get_stroke_attrs(elem)
+        stroke_width = getattr(elem, 'stroke_width', 1) or 1
+        
+        # Render each subpath
+        for points in subpaths:
+            if len(points) < 2:
+                continue
+            
+            # Apply transform to all points
+            transformed = [apply_transform(x, y, transform) for x, y in points]
+            
+            # Fill if path is closed and has fill color
+            if fill and is_closed_path(transformed):
+                self.lines._fill_polygon(transformed, fill)
+            
+            # Stroke if has stroke color
+            if stroke:
+                if s['dasharray']:
+                    self.lines.draw_dashed_polyline(
+                        transformed, stroke, stroke_width,
+                        s['dasharray'], s['dashoffset'], s['join'], s['cap']
+                    )
+                else:
+                    self.lines.draw_polyline(
+                        transformed, stroke, stroke_width, s['join'], s['cap']
+                    )
     
     def _get_color(self, color_str, opacity=1.0):
         """Parse color and apply opacity."""

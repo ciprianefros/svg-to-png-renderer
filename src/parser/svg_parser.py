@@ -8,7 +8,7 @@ from pathlib import Path
 
 from .dom_tree import SVGElement
 from .units import UnitConverter, parse_number, parse_number_list
-
+from .path_parser import parse_path
 
 # Defining what attributes each shape might have
 SHAPE_ATTRS = {
@@ -74,11 +74,13 @@ class SVGParser:
         
         elif tag == 'path':
             elem.d = attrs.get('d', '')
+            # Parse path commands into structured data
+            elem.path_commands = parse_path(elem.d)
         
         elif tag == 'text':
             elem.text_content = xml_elem.text or ''
             elem.x = self.conv.parse_length(attrs.get('x', '0'))
-            elem.y = self.conv.parse_length(attrs.get('y', '0'))
+            elem.y = self.conv.parse_length(attrs.get('y', '0'))   
         
         # Parse visual attributes
         elem.id = attrs.get('id')

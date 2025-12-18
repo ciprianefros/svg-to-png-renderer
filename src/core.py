@@ -6,7 +6,7 @@ from pathlib import Path
 from typing import Optional, Union, Dict, Any
 from dataclasses import dataclass
 from datetime import datetime
-
+import numpy as np
 from parser import parse_svg
 from renderer import RenderEngine
 from export import export_png, get_image_info
@@ -26,7 +26,11 @@ class RenderResult:
 class SVGRenderer:
     """Main API for SVG to PNG conversion."""
     
-    def __init__(self, output_dir: str = "../exports"):
+    def __init__(self, output_dir: str = None):
+        if output_dir is None:
+            # Use project-relative path
+            project_root = Path(__file__).parent.parent
+            output_dir = project_root / "exports"
         self.output_dir = Path(output_dir)
         self.output_dir.mkdir(parents=True, exist_ok=True)
         self.last_result: Optional[RenderResult] = None
@@ -75,7 +79,15 @@ class SVGRenderer:
             height = int(scene.height * scale)
             
             engine = RenderEngine(width, height)
-            engine.render(scene)
+            if scale != 1.0:
+                scale_matrix = np.array([
+                    [scale, 0, 0],
+                    [0, scale, 0],
+                    [0, 0, 1]
+                ])
+                engine._render_element(scene, scale_matrix)
+            else:
+                engine.render(scene)
             
             output_path = self.output_dir / output_name
             export_png(engine, str(output_path))
@@ -135,9 +147,9 @@ class SVGRenderer:
 # Singleton instance for easy access
 _renderer = None
 
-def get_renderer(output_dir: str = "../exports") -> SVGRenderer:
+def get_renderer(output_dir: str = None) -> SVGRenderer:
     """Get or create the global renderer instance."""
     global _renderer
     if _renderer is None:
-        _renderer = SVGRenderer(output_dir)
+        _renderer = SVGRenderer(output_dir=output_dir)
     return _renderer

@@ -1,46 +1,23 @@
 #!/usr/bin/env python3
-"""
-SVG-to-PNG Renderer - Interactive TUI Application
-"""
+"""SVG-to-PNG Renderer - Interactive TUI Application"""
 
 import sys
+import time
 from pathlib import Path
 from InquirerPy import inquirer
 from InquirerPy.separator import Separator
-from rich.console import Console
-from rich.panel import Panel
 from rich.table import Table
-from rich import print as rprint
 
-from core import SVGRenderer, get_renderer
+from core import get_renderer
 from generator import generate_art, PALETTES
-
-console = Console()
-
-
-def clear_screen():
-    console.clear()
-
-
-def show_header():
-    console.print(Panel.fit(
-        "[bold cyan]SVG → PNG Renderer[/]\n"
-        "[dim]Transform vector graphics into pixels[/]",
-        border_style="cyan"
-    ))
-
-
-def show_result(result, title="Result"):
-    if result.success:
-        table = Table(title=f"{title}", border_style="green")
-        table.add_column("Property", style="cyan")
-        table.add_column("Value", style="green")
-        table.add_row("Output", str(result.output_path))
-        table.add_row("Dimensions", f"{result.width} × {result.height}")
-        table.add_row("Time", f"{result.duration_ms:.1f}ms")
-        console.print(table)
-    else:
-        console.print(f"[red] Error: {result.error}[/]")
+from tui_utils import (
+    console,
+    clear_screen,
+    show_header,
+    show_result,
+    select_svg_file,
+    select_svg_folder,
+)
 
 
 # === Menu Actions ===
@@ -51,24 +28,16 @@ def action_render_file():
     show_header()
     console.print("\n[bold]📁 Render SVG File[/]\n")
     
-    # Get SVG file path
-    svg_path = inquirer.filepath(
-        message="Select SVG file:",
-        validate=lambda x: x.endswith('.svg') or "Must be an SVG file",
-        only_files=True,
-    ).execute()
-    
+    svg_path = select_svg_file()
     if not svg_path:
         return
     
-    # Get output name
     default_name = Path(svg_path).stem + ".png"
     output_name = inquirer.text(
         message="Output filename:",
         default=default_name,
     ).execute()
     
-    # Scale option
     scale = inquirer.number(
         message="Scale factor:",
         default=1.0,
@@ -77,14 +46,11 @@ def action_render_file():
         max_allowed=10.0,
     ).execute()
     
-    # Render
     console.print("\n[yellow]Rendering...[/]")
-    renderer = get_renderer()
-    result = renderer.render_file(svg_path, output_name, float(scale))
+    result = get_renderer().render_file(svg_path, output_name, float(scale))
     
     console.print()
     show_result(result, "Render Complete")
-    
     inquirer.confirm(message="Press Enter to continue...", default=True).execute()
 
 
@@ -94,7 +60,6 @@ def action_generate_art():
     show_header()
     console.print("\n[bold]🎨 Generate Random Art[/]\n")
     
-    # Style selection
     styles = ["geometric", "organic", "cosmic", "minimal", "waves", "crystals"]
     style = inquirer.select(
         message="Art style:",
@@ -102,14 +67,12 @@ def action_generate_art():
         default="geometric"
     ).execute()
     
-    # Palette selection
     palette = inquirer.select(
         message="Color palette:",
         choices=list(PALETTES.keys()),
         default="vibrant"
     ).execute()
     
-    # Complexity
     complexity = inquirer.number(
         message="Complexity (1-100):",
         default=50,
@@ -117,7 +80,6 @@ def action_generate_art():
         max_allowed=100,
     ).execute()
     
-    # Dimensions
     presets = {
         "Square (800×800)": (800, 800),
         "Landscape (1200×800)": (1200, 800),
@@ -137,8 +99,6 @@ def action_generate_art():
         width = int(inquirer.number(message="Width:", default=800).execute())
         height = int(inquirer.number(message="Height:", default=600).execute())
     
-    # Output name
-    import time
     timestamp = int(time.time())
     default_name = f"art_{style}_{timestamp}.png"
     output_name = inquirer.text(
@@ -146,7 +106,6 @@ def action_generate_art():
         default=default_name,
     ).execute()
     
-    # Generate
     console.print("\n[yellow]Generating artwork...[/]")
     
     svg_content = generate_art(
@@ -157,13 +116,11 @@ def action_generate_art():
         height=height
     )
     
-    renderer = get_renderer()
-    result = renderer.render_string(svg_content, output_name)
+    result = get_renderer().render_string(svg_content, output_name)
     
     console.print()
     show_result(result, "Art Generated")
     
-    # Option to generate more
     again = inquirer.confirm(
         message="Generate another?",
         default=False
@@ -181,52 +138,40 @@ def action_batch_convert():
     show_header()
     console.print("\n[bold]📂 Batch Convert[/]\n")
     
-    folder = inquirer.filepath(
-        message="Select folder with SVG files:",
-        only_directories=True,
-    ).execute()
-    
+    folder = select_svg_folder()
     if not folder:
         return
     
-    folder = Path(folder)
     svg_files = list(folder.glob("*.svg"))
-    
     if not svg_files:
         console.print("[red]No SVG files found in folder.[/]")
         inquirer.confirm(message="Press Enter to continue...", default=True).execute()
         return
     
-    console.print(f"\n[cyan]Found {len(svg_files)} SVG files[/]\n")
+    console.print(f"\n[cyan]Found {len(svg_files)} SVG files in {folder.name}/[/]\n")
     
-    confirm = inquirer.confirm(
-        message=f"Convert all {len(svg_files)} files?",
-        default=True
-    ).execute()
+    for svg_file in svg_files[:5]:
+        console.print(f"  [dim]•[/] {svg_file.name}")
+    if len(svg_files) > 5:
+        console.print(f"  [dim]... and {len(svg_files) - 5} more[/]")
     
-    if not confirm:
+    console.print()
+    if not inquirer.confirm(message=f"Convert all {len(svg_files)} files?", default=True).execute():
         return
     
-    renderer = get_renderer()
-    results = renderer.batch_render(folder)
+    results = get_renderer().batch_render(folder)
     
-    # Summary table
     table = Table(title="Batch Conversion Results", border_style="blue")
     table.add_column("File", style="cyan")
     table.add_column("Status", justify="center")
     table.add_column("Time", justify="right")
     
-    success_count = 0
+    success_count = sum(1 for _, r in results if r.success)
     for filename, result in results:
-        status = "✅" if result.success else "❌"
-        time_str = f"{result.duration_ms:.0f}ms"
-        table.add_row(filename, status, time_str)
-        if result.success:
-            success_count += 1
+        table.add_row(filename, "✅" if result.success else "❌", f"{result.duration_ms:.0f}ms")
     
     console.print(table)
     console.print(f"\n[green]{success_count}/{len(results)} files converted successfully[/]")
-    
     inquirer.confirm(message="Press Enter to continue...", default=True).execute()
 
 
@@ -236,12 +181,7 @@ def action_preview_svg():
     show_header()
     console.print("\n[bold]🔍 Preview SVG Info[/]\n")
     
-    svg_path = inquirer.filepath(
-        message="Select SVG file:",
-        validate=lambda x: x.endswith('.svg') or "Must be an SVG file",
-        only_files=True,
-    ).execute()
-    
+    svg_path = select_svg_file()
     if not svg_path:
         return
     
@@ -264,7 +204,6 @@ def action_preview_svg():
         
         console.print(table)
     
-    # Option to render
     render_now = inquirer.confirm(
         message="Render this file?",
         default=False
@@ -296,7 +235,6 @@ def action_gallery():
     console.print(f"\n[yellow]Generating {count} artworks...[/]\n")
     
     renderer = get_renderer()
-    import time
     
     for i in range(int(count)):
         style = styles[i % len(styles)]

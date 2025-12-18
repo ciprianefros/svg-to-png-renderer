@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg width="400" height="300" xmlns="http://www.w3.org/2000/svg">
+  <!-- Background -->
+  <rect width="400" height="300" fill="#1a1a2e"/>
+  
+  <!-- Rectangle -->
+  <rect x="30" y="30" width="80" height="60" fill="#e94560" stroke="#fff" stroke-width="2"/>
+  
+  <!-- Rounded Rectangle -->
+  <rect x="140" y="30" width="80" height="60" rx="15" ry="15" fill="#0f3460" stroke="#16c79a" stroke-width="3"/>
+  
+  <!-- Circle -->
+  <circle cx="310" cy="60" r="40" fill="#f39c12" stroke="#ecf0f1" stroke-width="2"/>
+  
+  <!-- Ellipse -->
+  <ellipse cx="70" cy="180" rx="50" ry="30" fill="#9b59b6" stroke="#fff" stroke-width="2"/>
+  
+  <!-- Line -->
+  <line x1="150" y1="150" x2="250" y2="200" stroke="#1abc9c" stroke-width="4"/>
+  
+  <!-- Polyline -->
+  <polyline points="280,130 320,180 280,230 320,280" fill="none" stroke="#e74c3c" stroke-width="3"/>
+</svg>

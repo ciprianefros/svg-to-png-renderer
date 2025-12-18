@@ -1,0 +1,27 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg width="400" height="300" xmlns="http://www.w3.org/2000/svg">
+  <rect width="400" height="300" fill="#1b1b2f"/>
+  
+  <!-- Group with transform applied to children -->
+  <g transform="translate(50, 50)">
+    <rect x="0" y="0" width="60" height="40" fill="#e43f5a"/>
+    <circle cx="80" cy="20" r="20" fill="#1f4068"/>
+  </g>
+  
+  <!-- Nested groups -->
+  <g transform="translate(200, 30)">
+    <rect x="0" y="0" width="150" height="100" fill="#162447" stroke="#e8e8e8" stroke-width="2"/>
+    <g transform="translate(20, 20) rotate(15)">
+      <rect x="0" y="0" width="40" height="40" fill="#f9ed69"/>
+      <g transform="translate(50, 10)">
+        <circle cx="20" cy="20" r="15" fill="#f08a5d"/>
+      </g>
+    </g>
+  </g>
+  
+  <!-- Rotated group -->
+  <g transform="rotate(20, 100, 220)">
+    <rect x="50" y="180" width="100" height="80" fill="none" stroke="#b83b5e" stroke-width="3"/>
+    <ellipse cx="100" cy="220" rx="30" ry="20" fill="#6a2c70"/>
+  </g>
+</svg>

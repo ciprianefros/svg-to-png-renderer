@@ -1,0 +1,27 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg width="400" height="300" xmlns="http://www.w3.org/2000/svg">
+  <rect width="400" height="300" fill="#1e272e"/>
+  
+  <!-- Original rect -->
+  <rect x="30" y="30" width="50" height="30" fill="#ff6348"/>
+  
+  <!-- Rotated 45 degrees -->
+  <rect x="150" y="50" width="50" height="30" fill="#ffa502" transform="rotate(45, 175, 65)"/>
+  
+  <!-- Scaled 1.5x -->
+  <rect x="280" y="30" width="50" height="30" fill="#7bed9f" transform="scale(1.5)"/>
+  
+  <!-- Translated -->
+  <circle cx="50" cy="150" r="25" fill="#70a1ff" transform="translate(80, 50)"/>
+  
+  <!-- Combined transforms -->
+  <rect x="200" y="150" width="40" height="40" fill="#ff4757" 
+        transform="translate(20, 20) rotate(30) scale(1.2)"/>
+  
+  <!-- Skewed -->
+  <rect x="30" y="220" width="60" height="40" fill="#5352ed" transform="skewX(20)"/>
+  
+  <!-- Matrix transform -->
+  <ellipse cx="300" cy="240" rx="40" ry="25" fill="#eccc68" 
+           transform="matrix(0.866, 0.5, -0.5, 0.866, 50, -30)"/>
+</svg>

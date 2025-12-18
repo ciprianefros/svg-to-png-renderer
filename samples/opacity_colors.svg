@@ -1,0 +1,26 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg width="400" height="300" xmlns="http://www.w3.org/2000/svg">
+  <rect width="400" height="300" fill="#0c0c0c"/>
+  
+  <!-- Overlapping circles with opacity -->
+  <circle cx="100" cy="100" r="60" fill="#e74c3c" opacity="0.8"/>
+  <circle cx="140" cy="100" r="60" fill="#3498db" opacity="0.6"/>
+  <circle cx="120" cy="140" r="60" fill="#2ecc71" opacity="0.7"/>
+  
+  <!-- Gradient-like effect with opacity -->
+  <rect x="220" y="30" width="150" height="30" fill="#9b59b6" opacity="1.0"/>
+  <rect x="220" y="60" width="150" height="30" fill="#9b59b6" opacity="0.8"/>
+  <rect x="220" y="90" width="150" height="30" fill="#9b59b6" opacity="0.6"/>
+  <rect x="220" y="120" width="150" height="30" fill="#9b59b6" opacity="0.4"/>
+  <rect x="220" y="150" width="150" height="30" fill="#9b59b6" opacity="0.2"/>
+  
+  <!-- Named colors -->
+  <rect x="30" y="200" width="40" height="40" fill="crimson"/>
+  <rect x="80" y="200" width="40" height="40" fill="gold"/>
+  <rect x="130" y="200" width="40" height="40" fill="lime"/>
+  <rect x="180" y="200" width="40" height="40" fill="cyan"/>
+  
+  <!-- Hex colors -->
+  <circle cx="270" cy="230" r="25" fill="#ff6f61"/>
+  <circle cx="330" cy="230" r="25" fill="#5b5ea6"/>
+</svg>

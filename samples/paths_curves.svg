@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg width="400" height="300" xmlns="http://www.w3.org/2000/svg">
+  <rect width="400" height="300" fill="#2d3436"/>
+  
+  <!-- Quadratic Bézier curve -->
+  <path d="M 30,150 Q 100,30 170,150" fill="none" stroke="#fd79a8" stroke-width="4"/>
+  
+  <!-- Cubic Bézier curve -->
+  <path d="M 200,150 C 220,50 280,250 350,150" fill="none" stroke="#74b9ff" stroke-width="4"/>
+  
+  <!-- Filled curved shape -->
+  <path d="M 50,200 Q 100,280 150,200 Q 200,280 250,200 L 250,280 L 50,280 Z" 
+        fill="#55efc4" stroke="#00b894" stroke-width="2"/>
+  
+  <!-- Arc -->
+  <path d="M 300,220 A 40,40 0 1,1 380,220" fill="none" stroke="#ffeaa7" stroke-width="3"/>
+  
+  <!-- Heart shape using curves -->
+  <path d="M 200,80 C 200,60 170,40 150,60 C 130,80 130,110 200,150 
+           C 270,110 270,80 250,60 C 230,40 200,60 200,80 Z" 
+        fill="#e17055" stroke="#d63031" stroke-width="2"/>
+</svg>

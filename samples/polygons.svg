@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg width="400" height="300" xmlns="http://www.w3.org/2000/svg">
+  <rect width="400" height="300" fill="#0d1b2a"/>
+  
+  <!-- Triangle -->
+  <polygon points="60,100 110,20 160,100" fill="#ff6b6b" stroke="#fff" stroke-width="2"/>
+  
+  <!-- Pentagon -->
+  <polygon points="250,30 290,55 275,100 225,100 210,55" fill="#4ecdc4" stroke="#fff" stroke-width="2"/>
+  
+  <!-- Star -->
+  <polygon points="350,20 360,50 390,50 368,70 378,100 350,80 322,100 332,70 310,50 340,50" 
+           fill="#f7dc6f" stroke="#e67e22" stroke-width="2"/>
+  
+  <!-- Hexagon -->
+  <polygon points="80,180 120,160 160,180 160,220 120,240 80,220" 
+           fill="#a29bfe" stroke="#6c5ce7" stroke-width="3"/>
+  
+  <!-- Arrow -->
+  <polygon points="220,150 280,200 250,200 250,270 190,270 190,200 160,200" 
+           fill="#00b894" stroke="#fff" stroke-width="2"/>
+</svg>

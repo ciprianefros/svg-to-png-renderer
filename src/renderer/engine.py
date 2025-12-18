@@ -105,15 +105,19 @@ class RenderEngine:
                     self.lines.draw_line(x1, y1, x2, y2, stroke, elem.stroke_width, s['cap'])
 
         elif tag == 'polyline':
-            if stroke:
+            if stroke or fill:
                 points = [apply_transform(x, y, transform) for x, y in elem.points]
                 s = self._get_stroke_attrs(elem)
                 
-                if s['dasharray']:
-                    self.lines.draw_dashed_polyline(points, stroke, elem.stroke_width,
-                                                   s['dasharray'], s['dashoffset'], s['join'], s['cap'])
-                else:
-                    self.lines.draw_polyline(points, stroke, elem.stroke_width, s['join'], s['cap'])
+                if fill:
+                    self.lines._fill_polygon(points, fill)
+                
+                if stroke:
+                    if s['dasharray']:
+                        self.lines.draw_dashed_polyline(points, stroke, elem.stroke_width,
+                                                    s['dasharray'], s['dashoffset'], s['join'], s['cap'])
+                    else:
+                        self.lines.draw_polyline(points, stroke, elem.stroke_width, s['join'], s['cap'])
                     
         elif tag == 'polygon':
             if stroke or fill:

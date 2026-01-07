@@ -10,7 +10,20 @@ class ShapeRenderer:
         self.h, self.w = buffer.shape[:2]
     
     def draw_rect(self, x, y, w, h, fill, stroke, sw, rx=0, ry=0):
-        """Draw rectangle with optional rounded corners."""
+        """
+        Draw a rectangle with optional rounded corners.
+        
+        Args:
+            x: Left edge X coordinate
+            y: Top edge Y coordinate  
+            w: Rectangle width
+            h: Rectangle height
+            fill: Fill color as (r, g, b, a) tuple or None
+            stroke: Stroke color as (r, g, b, a) tuple or None
+            sw: Stroke width in pixels
+            rx: Horizontal corner radius (default 0)
+            ry: Vertical corner radius (default 0)
+        """
         x, y, w, h = int(x), int(y), int(w), int(h)
         rx, ry = int(rx), int(ry)
         
@@ -61,7 +74,7 @@ class ShapeRenderer:
         self.draw_ellipse(cx, cy, r, r, fill, stroke, sw)
     
     def draw_ellipse(self, cx, cy, rx, ry, fill, stroke, sw):
-        """Draw ellipse (also handles circles)."""
+        """Draw an ellipse or a circle with stroke and fill."""
         cx, cy, rx, ry = int(cx), int(cy), int(rx), int(ry)
         sw = int(sw) if stroke else 0
 

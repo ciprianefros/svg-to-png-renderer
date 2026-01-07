@@ -1,3 +1,9 @@
+"""
+SVG Unit Conversion - Handles conversion between SVG units and pixels.
+
+Supports: px, pt, pc, mm, cm, in, em, rem, ex, and percentages.
+Default DPI is 96 (standard web DPI).
+"""
 import re
 from typing import Optional, Tuple
 
@@ -92,7 +98,7 @@ class UnitConverter:
         if not viewbox_str:
             return None
             
-        parts = viewbox_str.strip().split()
+        parts = re.split(r'[\s,]+', viewbox_str.strip())
         if len(parts) != 4:
             return None
             

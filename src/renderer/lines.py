@@ -287,7 +287,7 @@ class LineRenderer:
                 x2, y2 = vertices[(i + 1) % n]
                 
                 # Skip horizontal edges
-                if y1 == y2:
+                if y1 == y2 or abs(y1 - y2) < 1e-10:
                     continue
                 
                 # Check if scanline intersects this edge

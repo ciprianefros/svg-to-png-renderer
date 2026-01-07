@@ -1,3 +1,5 @@
+"""Color parsing - converts SVG color formats to RGBA tuples."""
+
 import re
 
 # Named colors lookup - comprehensive SVG color palette
@@ -65,6 +67,5 @@ def parse_color(s):
     
     if s in COLORS:
         return COLORS[s]
-    # if color is not found, we make the color black by default
-    print(f"Warning: Unknown color '{s}', defaulting to black")
+    # Unknown color, default to black
     return (0, 0, 0, 255)

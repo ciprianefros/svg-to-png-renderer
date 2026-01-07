@@ -1,3 +1,5 @@
+"""Transform matrix operations for SVG coordinate transformations."""
+
 import numpy as np
 import re
 

@@ -136,7 +136,7 @@ class LineRenderer:
         d1x, d1y = d1x/len1, d1y/len1
         d2x, d2y = d2x/len2, d2y/len2
         
-        # Perpendicular vectors (pointing "left" of line direction)
+        # Perpendicular vectors
         p1x, p1y = -d1y, d1x
         p2x, p2y = -d2y, d2x
         
@@ -158,17 +158,17 @@ class LineRenderer:
         
         elif join_style == 'bevel':
             # Bevel join: fill triangle between outer edges
-            if cross > 0:  # Left turn - fill on right side
+            if cross > 0:
                 triangle = [inner1, (x1, y1), inner2]
-            else:  # Right turn - fill on left side
+            else:
                 triangle = [outer1, (x1, y1), outer2]
             self._fill_polygon(triangle, color)
-            # Also fill a small circle to ensure coverage
+
             self._draw_circle(x1, y1, hw * 0.8, color)
         
         elif join_style == 'miter':
             # Miter join: extend lines until they meet
-            # Calculate miter point
+
             miter = self._calc_miter_point(p0, p1, p2, hw)
             if miter:
                 if cross > 0:
@@ -208,7 +208,7 @@ class LineRenderer:
         hy = d1y + d2y
         hlen = math.sqrt(hx*hx + hy*hy)
         
-        if hlen < 0.001:  # Lines are nearly parallel
+        if hlen < 0.001:
             return None
         
         hx, hy = hx/hlen, hy/hlen

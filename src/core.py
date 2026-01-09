@@ -26,13 +26,14 @@ class RenderResult:
 class SVGRenderer:
     """Main API for SVG to PNG conversion."""
     
-    def __init__(self, output_dir: str = None):
+    def __init__(self, output_dir: str = None, dpi: float = 96.0):
         if output_dir is None:
             # Use project-relative path
             project_root = Path(__file__).parent.parent
             output_dir = project_root / "exports"
         self.output_dir = Path(output_dir)
         self.output_dir.mkdir(parents=True, exist_ok=True)
+        self.dpi = dpi 
         self.last_result: Optional[RenderResult] = None
     
     def render_file(self, svg_path: Union[str, Path], 
@@ -73,7 +74,7 @@ class SVGRenderer:
         start = time.time()
         
         try:
-            scene = parse_svg(svg_content)
+            scene = parse_svg(svg_content, self.dpi)
             
             width = int(scene.width * scale)
             height = int(scene.height * scale)

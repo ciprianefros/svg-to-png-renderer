@@ -260,6 +260,7 @@ def action_settings():
     renderer = get_renderer()
     
     console.print(f"[dim]Current output directory:[/] {renderer.output_dir}")
+    console.print(f"[dim]Current DPI:[/] {renderer.dpi}")
     
     new_dir = inquirer.text(
         message="Output directory:",
@@ -271,6 +272,19 @@ def action_settings():
         renderer.output_dir.mkdir(parents=True, exist_ok=True)
         console.print(f"[green]Output directory updated to: {new_dir}[/]")
     
+    # DPI setting
+    new_dpi = inquirer.number(
+        message="Pixel density (DPI):",
+        default=renderer.dpi,
+        float_allowed=True,
+        min_allowed=72.0,
+        max_allowed=600.0,
+    ).execute()
+
+    if float(new_dpi) != renderer.dpi:
+        renderer.dpi = float(new_dpi)
+        console.print(f"[green]DPI updated to: {renderer.dpi}[/]")
+
     inquirer.confirm(message="Press Enter to continue...", default=True).execute()
 
 

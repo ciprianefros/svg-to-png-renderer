@@ -38,11 +38,11 @@ def export_png(engine, filename, **options):
     quality = options.get('quality', 'best')
     compress_level = 1 if quality == 'fast' else 6
     
-    # Handle background (remove transparency)
+    # Handle background
     bg_color = options.get('background')
     if bg_color:
         background = Image.new('RGBA', img.size, bg_color)
-        background.paste(img, mask=img.split()[3])  # Use alpha channel as mask
+        background.paste(img, mask=img.split()[3])
         img = background.convert('RGB')
     
     # Build metadata

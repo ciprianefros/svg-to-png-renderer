@@ -86,7 +86,7 @@ class PathToPoints:
             # Adaptive segment count based on curve size
             segments = adaptive_segments(p0, p1, p2, p3)
             
-            # Get curve points (skip first, it's current point)
+            # Get curve points
             curve_points = cubic_bezier(p0, p1, p2, p3, segments)
             self.current_path.extend(curve_points[1:])
             self.current_point = p3
@@ -100,7 +100,7 @@ class PathToPoints:
             # Adaptive segment count
             segments = adaptive_segments(p0, p1, p2)
             
-            # Get curve points (skip first)
+            # Get curve points
             curve_points = quadratic_bezier(p0, p1, p2, segments)
             self.current_path.extend(curve_points[1:])
             self.current_point = p2
@@ -109,7 +109,7 @@ class PathToPoints:
             # Elliptical Arc: A rx ry rotation large-arc sweep x y
             rx, ry, rotation, large_arc, sweep, x, y = args
             
-            # Get arc points (skip first)
+            # Get arc points
             arc_points = elliptical_arc(
                 self.current_point[0], self.current_point[1],
                 rx, ry, rotation, int(large_arc), int(sweep),

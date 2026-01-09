@@ -69,7 +69,6 @@ class RenderEngine:
         # Dispatch to appropriate renderer
         tag = elem.tag
         if tag == 'g':
-            # Group element - just pass transform to children
             pass  
             
         elif tag == 'rect':
@@ -130,10 +129,9 @@ class RenderEngine:
                     self.lines.draw_polyline(points, stroke, elem.stroke_width, join, 'butt')
         
         elif tag == 'path':
-            # Phase 5: Path rendering with curves and arcs
             self._render_path(elem, transform, fill, stroke)
         
-        # Render all children elements (for groups and svg root)
+        # Render all children elements
         for child in elem.children:
             self._render_element(child, transform)
     
@@ -144,18 +142,15 @@ class RenderEngine:
         rx = getattr(elem, 'rx', 0) or 0
         ry = getattr(elem, 'ry', 0) or 0
         
-        # Check if we have a non-trivial transform
         if is_identity(transform):
-            # Simple case - no transform
             self.shapes.draw_rect(x, y, w, h, fill, stroke, elem.stroke_width, rx, ry)
         else:
-            # Transform the rectangle
             result = transform_rect(x, y, w, h, transform)
             
             if isinstance(result, tuple):
-                # Axis-aligned transform (translate/scale only)
+                # Axis-aligned transform
                 new_x, new_y, new_w, new_h = result
-                # Scale rounded corners
+
                 scale_x = np.sqrt(transform[0, 0]**2 + transform[1, 0]**2)
                 scale_y = np.sqrt(transform[0, 1]**2 + transform[1, 1]**2)
                 new_rx = rx * scale_x
@@ -163,7 +158,7 @@ class RenderEngine:
                 self.shapes.draw_rect(new_x, new_y, new_w, new_h, 
                                      fill, stroke, elem.stroke_width, new_rx, new_ry)
             else:
-                # Rotated/skewed - render as polygon
+                # Rotated/skewed
                 corners = result
                 corners.append(corners[0])  # Close
                 if fill:
@@ -184,7 +179,7 @@ class RenderEngine:
         if not commands:
             return
         
-        # Convert to point lists (one list per subpath)
+        # Convert to point lists
         subpaths = path_to_points(commands)
         if not subpaths:
             return

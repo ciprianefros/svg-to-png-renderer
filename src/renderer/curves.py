@@ -116,13 +116,13 @@ def elliptical_arc(x0: float, y0: float, rx: float, ry: float,
     cos_phi = math.cos(phi)
     sin_phi = math.sin(phi)
     
-    # Compute (x1', y1') - transformed to ellipse coordinate system
+    # Compute (x1', y1')
     dx = (x0 - x1) / 2
     dy = (y0 - y1) / 2
     x1p = cos_phi * dx + sin_phi * dy
     y1p = -sin_phi * dx + cos_phi * dy
     
-    # Compute (cx', cy') - center in ellipse coordinates
+    # Compute (cx', cy')
     lambda_sq = (x1p * x1p) / (rx * rx) + (y1p * y1p) / (ry * ry)
     if lambda_sq > 1:
         lambda_val = math.sqrt(lambda_sq)
@@ -151,7 +151,7 @@ def elliptical_arc(x0: float, y0: float, rx: float, ry: float,
         if n == 0:
             return 0
         c = (ux*vx + uy*vy) / n
-        c = max(-1, min(1, c))  # Clamp to [-1, 1]
+        c = max(-1, min(1, c)) 
         a = math.acos(c)
         if ux*vy - uy*vx < 0:
             a = -a

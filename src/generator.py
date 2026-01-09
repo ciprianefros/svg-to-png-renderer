@@ -74,7 +74,7 @@ class ArtGenerator:
             return f'{color}" opacity="{opacity}'
         return color
     
-    # === Art Styles ===
+    # Art Styles
     
     def _geometric_art(self):
         """Geometric shapes with clean lines."""
